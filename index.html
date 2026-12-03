@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manual de Plugins — ZModeler 2.0.8</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>  
+    body { background: #0b0e14; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .hero { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-bottom: 1px solid #334155; }
+    .plugin-card {
+      background: #151922; border: 1px solid #283044; border-radius: 10px;
+      cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s;
+    }
+    .plugin-card:hover { transform: translateY(-3px); border-color: #3b82f6; box-shadow: 0 6px 20px rgba(37,99,235,.15); }
+    .badge-modify { background-color: #2563eb; }
+    .badge-surface { background-color: #9333ea; }
+    .badge-select { background-color: #059669; }
+    .badge-create { background-color: #d97706; }
+    .sec-box { background: #0f1219; border-radius: 6px; padding: 12px 14px; font-size: .94rem; margin-bottom: 10px; }
+    .sec-opts { border-left: 3px solid #3b82f6; }
+    .sec-how  { border-left: 3px solid #f59e0b; }
+    .sec-use  { border-left: 3px solid #10b981; }
+    .sec-tip  { border-left: 3px solid #8b5cf6; }
+    code { color: #7dd3fc; background: #1e293b; padding: 2px 6px; border-radius: 4px; }
+    .modal-content { background: #151922; border: 1px solid #334155; }
+  </style>
+</head>
+<body>
+
+<header class="hero py-4 mb-4 sticky-top shadow">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Manual de Plugins — ZModeler 2.0.8</h1>
+        <p class="text-secondary mb-0 small">Haz clic en cualquier tarjeta para ver la guía completa, parámetros detallados y casos de uso</p>
+      </div>
+      <div class="w-100" style="max-width: 340px;">
+        <input id="searchInput" type="text" class="form-control bg-dark text-light border-secondary" placeholder="Buscar plugin, menú o uso..." />
+      </div>
+    </div>
+    <div class="mt-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-sm btn-outline-light active filter-btn" data-cat="all">Todos (<span id="countAll">0</span>)</button>
+        <button class="btn btn-sm btn-outline-primary filter-btn" data-cat="Modify">Modify</button>
+        <button class="btn btn-sm btn-outline-info filter-btn" data-cat="Surface">Surface</button>
+        <button class="btn btn-sm btn-outline-success filter-btn" data-cat="Select">Select</button>
+        <button class="btn btn-sm btn-outline-warning filter-btn" data-cat="Create">Create</button>
+      </div>
+      <span class="text-secondary small" id="shownCount"></span>
+    </div>
+  </div>
+</header>
+
+<main class="container pb-5">
+  <div class="row g-3" id="pluginGrid"></div>
+</main>
+
+<!-- Modal Detalle -->
+<div class="modal fade" id="pluginModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header border-secondary">
+        <div>
+          <h2 class="h4 fw-bold text-white mb-1" id="mTitle"></h2>
+          <div class="small"><code id="mPath"></code> <span class="text-secondary ms-2" id="mLevel"></span></div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body" id="mBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const plugins = [
+  {
+    name: "Array", cat: "Create", path: "Create → Array...", level: "Objeto (Object)",
+    summary: "Crea múltiples copias de un objeto en línea, cuadrícula o rotación incremental.",
+    opts: "<b>Count:</b> cantidad total de copias a generar.<br><b>Offset X/Y/Z:</b> desplazamiento exacto entre cada copia.<br><b>Rotate X/Y/Z:</b> grados de rotación que se suman en cada copia.",
+    how: "1. Selecciona el objeto base en modo Objeto.<br>2. Abre <code>Create → Array...</code> y ajusta Count, Offset y Rotate.<br>3. Haz clic izquierdo en cualquier viewport.",
+    uses: [
+      "Clonar tuercas, pernos o rayos alrededor de una llanta.",
+      "Generar lamas repetidas de una parrilla frontal o difusor trasero con espaciado uniforme.",
+      "Colocar remaches o tornillos a lo largo de un guardabarros."
+    ],
+    tip: "Si necesitas clonar en círculo, combina un Offset pequeño con Rotate en el eje de giro."
+  },
+  {
+    name: "Bend", cat: "Modify", path: "Modify → Deform → Bend...", level: "Objeto / Vértice / Polígono",
+    summary: "Dobla una pieza o selección siguiendo un ángulo y eje definidos.",
+    opts: "<b>Angle:</b> grados de curvatura (-180° a 180°).<br><b>Axis:</b> eje sobre el cual se dobla la malla (X, Y o Z).",
+    how: "1. Selecciona la pieza o los vértices a curvar.<br>2. Ajusta Angle y Axis.<br>3. Haz clic izquierdo en el viewport.",
+    uses: [
+      "Curvar un alerón, labio (lip) o defensa recta para que siga la línea curva del chasis.",
+      "Doblar tubos de escape, barras antivuelco o molduras laterales."
+    ],
+    tip: "Para que la curva se vea suave en KeyShot, asegúrate de que la pieza tenga suficientes subdivisiones a lo largo del eje."
+  },
+  {
+    name: "Bridge", cat: "Create", path: "Create → Faces → Bridge...", level: "Vértice / Arista",
+    summary: "Une dos bordes abiertos o filas de vértices con caras nuevas.",
+    opts: "<b>Segments:</b> cantidad de divisiones intermedias entre los dos bordes.",
+    how: "1. En modo Vértice o Arista, selecciona los dos bordes abiertos paralelos.<br>2. Haz clic izquierdo para generar los polígonos puente.",
+    uses: [
+      "Cerrar huecos entre el guardabarros y el chasis o entre dos piezas separadas.",
+      "Unir el borde interior y exterior de una toma de aire."
+    ],
+    tip: "Funciona más limpio cuando ambos bordes tienen la misma cantidad de vértices."
+  },
+  {
+    name: "Curve Bridge", cat: "Create", path: "Create → Faces → Curve Bridge...", level: "Vértice / Arista",
+    summary: "Conecta dos bordes abiertos mediante una transición curva suave.",
+    opts: "<b>Segments:</b> número de subdivisiones.<br><b>Tension:</b> qué tan pronunciada es la curva de transición.",
+    how: "1. Selecciona los dos bordes abiertos.<br>2. Ajusta Segments y Tension.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Crear pasos de rueda o arcos suaves entre dos perfiles planos.",
+      "Conectar tubos o conductos que cambian de dirección."
+    ],
+    tip: "Usa entre 4 y 8 segmentos para curvas limpias listas para KeyShot."
+  },
+  {
+    name: "Center", cat: "Modify", path: "Modify → Center", level: "Objeto",
+    summary: "Centra la geometría de un objeto respecto a su propio eje local.",
+    opts: "Sin parámetros adicionales.",
+    how: "1. Selecciona uno o varios objetos en modo Objeto.<br>2. Haz clic en el viewport con la herramienta activa.",
+    uses: [
+      "Centrar la geometría de una llanta o volante respecto a su propio eje local.",
+      "Corregir piezas importadas cuyo pivote quedó lejos de la malla."
+    ],
+    tip: "Mueve los vértices hacia el pivote; si quieres mover solo el pivote general de la escena, usa <b>Pivot to Object</b>."
+  },
+  {
+    name: "Chamfer", cat: "Modify", path: "Modify → Submesh → Chamfer...", level: "Arista / Polígono",
+    summary: "Bisela o redondea aristas vivas para mejorar reflejos.",
+    opts: "<b>Amount:</b> ancho del bisel.<br><b>Segments:</b> cantidad de cortes para redondear el borde.",
+    how: "1. Selecciona las aristas vivas que quieres biselar.<br>2. Ajusta Amount y Segments.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Suavizar bordes filosos de puertas, capó y defensas para que KeyShot capture brillos realistas.",
+      "Biselar marcos de faros, parrillas y rines."
+    ],
+    tip: "Un Chamfer pequeño (0.002 - 0.005) mejora muchísimo el realismo en KeyShot sin deformar la pieza."
+  },
+  {
+    name: "Extrude Along Normals", cat: "Modify", path: "Modify → Submesh → Extrude Normals...", level: "Polígono",
+    summary: "Extruye caras siguiendo la dirección exacta de sus normales.",
+    opts: "<b>Distance:</b> distancia de extrusión (positiva hacia afuera, negativa hacia adentro).",
+    how: "1. Selecciona los polígonos deseados.<br>2. Define Distance.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Crear relieves, molduras o hundimientos uniformes sobre superficies curvas como puertas o capós.",
+      "Hacer marcos salientes en tomas de aire."
+    ],
+    tip: "A diferencia del Move normal, no aplasta la pieza en un solo eje sino que respeta la curvatura."
+  },
+  {
+    name: "Flatten", cat: "Modify", path: "Modify → Flatten...", level: "Vértice / Polígono",
+    summary: "Aplana vértices o caras desalineadas al plano promedio.",
+    opts: "<b>Strength:</b> fuerza de aplanado (0 a 100%). 100% los deja totalmente coplanares.",
+    how: "1. Selecciona un grupo de vértices o caras.<br>2. Ajusta Strength.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Corregir caras abolladas o vértices desalineados que causan reflejos ondulados en KeyShot.",
+      "Dejar perfectamente plana la base de una pieza o el vidrio de un faro."
+    ],
+    tip: "Si solo quieres suavizar sin dejarlo 100% plano, baja Strength a 40-60%."
+  },
+  {
+    name: "Grid Align", cat: "Modify", path: "Modify → Grid Align...", level: "Vértice / Objeto",
+    summary: "Ajusta vértices a una cuadrícula exacta.",
+    opts: "<b>Step:</b> tamaño del paso de la cuadrícula a la que se ajustan los vértices.",
+    how: "1. Selecciona los vértices.<br>2. Define Step.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Alinear piezas modulares o estructuras rectas sin que queden milímetros de diferencia.",
+      "Limpiar coordenadas sucias de modelos importados."
+    ],
+    tip: "Úsalo con pasos pequeños (ej. 0.01) en piezas de precisión."
+  },
+  {
+    name: "Insert Shape", cat: "Create", path: "Create → Insert Shape...", level: "Objeto",
+    summary: "Inserta rápido figuras geométricas base configurables.",
+    opts: "<b>Shape:</b> tipo de figura (cubo, cilindro, esfera, etc.).<br><b>Size:</b> tamaño.<br><b>Segments:</b> detalle.",
+    how: "1. Configura la forma y tamaño.<br>2. Haz clic en el viewport para insertarla.",
+    uses: [
+      "Crear rápido bases de faros, proyectores (lupas), tornillos o tapas de rin.",
+      "Generar bloques base para modelar accesorios."
+    ],
+    tip: "Más rápido que crear primitivas desde el menú estándar cuando estás armando piezas pequeñas."
+  },
+  {
+    name: "Lattice (Grill)", cat: "Modify", path: "Modify → Submesh → Lattice...", level: "Polígono / Objeto",
+    summary: "Convierte caras en rejillas o mallas tubulares huecas.",
+    opts: "<b>Thickness:</b> grosor de las barras.<br><b>Mode:</b> <code>0</code> = malla hueca tipo rejilla, <code>1</code> = marco con centro.",
+    how: "1. Selecciona los polígonos (ej. un plano subdividido).<br>2. Ajusta Thickness y Mode.<br>3. Haz clic izquierdo.",
+    uses: [
+      "Convertir un plano subdividido en una rejilla de ventilación o parrilla deportiva en segundos.",
+      "Crear mallas metálicas de protección para tomas de aire."
+    ],
+    tip: "Usa Mode 0 para rejillas abiertas reales que dejan ver el radiador detrás en KeyShot."
+  },
+  {
+    name: "Noise", cat: "Modify", path: "Modify → Deform → Noise...", level: "Vértice / Polígono",
+    summary: "Aplica variación orgánica aleatoria a la geometría.",
+    opts: "<b>Strength X/Y/Z:</b> intensidad por eje.<br><b>Scale:</b> frecuencia.<br><b>Seed:</b> semilla aleatoria.",
+    how: "1. Selecciona los vértices o caras.<br>2. Ajusta Strength y Scale.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Dar textura irregular a lonas, cubiertas de tela o asientos.",
+      "Simular imperfecciones sutiles en piezas fundidas o terreno."
+    ],
+    tip: "En carros usa valores muy bajos (0.001 - 0.005) para no romper la malla."
+  },
+  {
+    name: "Push", cat: "Modify", path: "Modify → Deform → Push...", level: "Vértice / Polígono",
+    summary: "Empuja vértices hacia afuera o adentro según su normal.",
+    opts: "<b>Distance:</b> cuánto se empuja cada vértice (positivo = afuera, negativo = adentro).",
+    how: "1. Selecciona la pieza o vértices.<br>2. Define Distance.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Separar ligeramente un vidrio de su carcasa o un emblema de la carrocería para evitar Z-fighting (parpadeo) en KeyShot.",
+      "Engrosar o adelgazar llantas y molduras de forma uniforme."
+    ],
+    tip: "Un Push de 0.001 es suficiente para despegar calcomanías o vidrios sin que se note hueco."
+  },
+  {
+    name: "Relax", cat: "Modify", path: "Modify → Deform → Relax...", level: "Vértice / Polígono",
+    summary: "Suaviza vértices amontonados o mallas tensas.",
+    opts: "<b>Iterations:</b> pasadas de suavizado.<br><b>Strength:</b> intensidad.",
+    how: "1. Selecciona los vértices tensos o desordenados.<br>2. Haz clic en el viewport.",
+    uses: [
+      "Suavizar mallas muy densas o arrugadas sin perder la forma general.",
+      "Relajar vértices amontonados después de cortar o unir piezas."
+    ],
+    tip: "Evita usarlo en bordes abiertos porque tiende a encogerlos."
+  },
+  {
+    name: "Shell / Thicken", cat: "Modify", path: "Modify → Submesh → Shell / Thicken...", level: "Polígono / Objeto",
+    summary: "Da grosor sólido real a superficies planas de un solo lado.",
+    opts: "<b>Thickness:</b> grosor sólido generado.",
+    how: "1. Selecciona caras planas.<br>2. Define Thickness.<br>3. Haz clic para generar cara interna y bordes.",
+    uses: [
+      "Dar grosor real a vidrios, latas de carrocería, alerones o deflectores para que refracten bien en KeyShot.",
+      "Cerrar piezas huecas que solo tienen una cara visible."
+    ],
+    tip: "En KeyShot, los materiales de vidrio (Glass) se ven mucho más reales cuando la malla tiene grosor con Shell."
+  },
+  {
+    name: "Smooth Normals", cat: "Surface", path: "Surface → Normals → Smooth...", level: "Polígono / Objeto",
+    summary: "Suaviza el sombreado respetando ángulos vivos.",
+    opts: "<b>Angle:</b> ángulo máximo entre caras para suavizar (ej. 45°).",
+    how: "1. Selecciona el objeto o polígonos.<br>2. Ajusta Angle.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Limpiar el sombreado de piezas importadas que se ven facetadas o con manchas oscuras.",
+      "Mantener filosos los quiebres mayores a 45° mientras las curvas quedan suaves."
+    ],
+    tip: "Ideal antes de exportar a KeyShot para evitar artefactos de sombreado."
+  },
+  {
+    name: "Spherize", cat: "Modify", path: "Modify → Deform → Spherize...", level: "Vértice / Polígono",
+    summary: "Redondea una selección hacia una forma esférica.",
+    opts: "<b>Strength:</b> porcentaje de esfericidad (0 a 100%).",
+    how: "1. Selecciona un grupo de vértices.<br>2. Haz clic en el viewport.",
+    uses: [
+      "Redondear cúpulas de faros, tapas centrales de rines o focos.",
+      "Convertir un cuadro subdividido en una esfera limpia."
+    ],
+    tip: "Combínalo con Push si necesitas ajustar el radio final."
+  },
+  {
+    name: "Sweep", cat: "Create", path: "Create → Sweep...", level: "Arista / Objeto",
+    summary: "Extruye un perfil 2D siguiendo una ruta de aristas.",
+    opts: "<b>Profile / Path:</b> extruye un perfil siguiendo una ruta.",
+    how: "1. Selecciona el perfil y el recorrido de aristas.<br>2. Haz clic en el viewport.",
+    uses: [
+      "Crear empaques de goma alrededor de ventanas y parabrisas.",
+      "Modelar molduras continuas o tuberías complejas."
+    ],
+    tip: "Asegúrate de que el recorrido no tenga vértices duplicados."
+  },
+  {
+    name: "Symmetrize", cat: "Modify", path: "Modify → Symmetrize...", level: "Objeto / Vértice",
+    summary: "Iguala un lado de la pieza con el opuesto.",
+    opts: "<b>Axis:</b> eje de simetría (X, Y o Z).",
+    how: "1. Selecciona la pieza.<br>2. Elige el eje.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Corregir carrocerías o defensas que quedaron ligeramente asimétricas tras editarlas.",
+      "Replicar cambios de un lado al otro sin borrar la mitad."
+    ],
+    tip: "Verifica que el pivote esté exactamente en el centro (X=0)."
+  },
+  {
+    name: "Taper", cat: "Modify", path: "Modify → Deform → Taper...", level: "Objeto / Vértice",
+    summary: "Estrecha o ensancha progresivamente un extremo.",
+    opts: "<b>Amount:</b> factor de estrechamiento.<br><b>Axis:</b> eje principal.",
+    how: "1. Selecciona la pieza.<br>2. Ajusta Amount y Axis.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Dar forma cónica a puntas de escape, tomas de aire o espejos retrovisores.",
+      "Afilar alerones hacia los extremos."
+    ],
+    tip: "Útil para piezas aerodinámicas."
+  },
+  {
+    name: "Twist", cat: "Modify", path: "Modify → Deform → Twist...", level: "Objeto / Vértice",
+    summary: "Tuerce una pieza alrededor de un eje.",
+    opts: "<b>Angle:</b> ángulo de torsión.<br><b>Axis:</b> eje de rotación.",
+    how: "1. Selecciona la pieza.<br>2. Ajusta Angle y Axis.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Crear aspas de ventilador o turbinas de motor.",
+      "Modelar detalles helicoidales o cables trenzados."
+    ],
+    tip: "Requiere subdivisiones a lo largo del eje para torcerse bien."
+  },
+  {
+    name: "Random Select", cat: "Select", path: "Select... → Random...", level: "Polígono / Vértice",
+    summary: "Selecciona un porcentaje aleatorio de caras o vértices.",
+    opts: "<b>Percent:</b> porcentaje a seleccionar (1-100%).<br><b>Seed:</b> semilla aleatoria.",
+    how: "1. En modo Polígono o Vértice, ajusta Percent.<br>2. Haz clic sobre el objeto.",
+    uses: [
+      "Seleccionar caras aleatorias para asignar variaciones de material o suciedad.",
+      "Crear efectos de desgaste o piezas faltantes."
+    ],
+    tip: "Cambia el Seed si quieres otra distribución aleatoria."
+  },
+  {
+    name: "Select Loop / Ring", cat: "Select", path: "Select... → Loop / Ring...", level: "Arista / Vértice",
+    summary: "Selecciona cadenas continuas (Loop) o anillos paralelos (Ring) de aristas.",
+    opts: "<b>Mode:</b> <code>0</code> = Loop (cadena continua), <code>1</code> = Ring (anillo paralelo).<br><b>Steps:</b> pasos máx.<br><b>Angle:</b> umbral angular.",
+    how: "1. Selecciona 1 arista (o 2 vértices contiguos).<br>2. Elige Mode 0 o 1.<br>3. Haz clic izquierdo en el viewport.",
+    uses: [
+      "Seleccionar todo el contorno de una ventana, puerta o paso de rueda en un solo clic.",
+      "Seleccionar anillos completos de aristas para aplicar Chamfer o cortes."
+    ],
+    tip: "Si se detiene en una esquina, sube Angle de 45° a 75°."
+  },
+  {
+    name: "Flip UV", cat: "Surface", path: "Surface → Flip UV", level: "Objeto / Polígono / Vértice",
+    summary: "Espejea coordenadas UV en horizontal (U) o vertical (V).",
+    opts: "<b>Axis 0/1:</b> <code>0</code> = espejea en U (horizontal), <code>1</code> = espejea en V (vertical).<br><b>Tile:</b> <code>0</code> = usa el centro de tu selección.",
+    how: "1. Selecciona los polígonos (o el objeto) cuyo mapa UV quedó invertido.<br>2. Elige Axis 0 o 1.<br>3. Haz clic en el viewport.",
+    uses: [
+      "Corregir logos, placas o textos que quedaron al revés en la textura.",
+      "Reutilizar el mapeo UV del lado izquierdo de una puerta en el lado derecho."
+    ],
+    tip: "Deja Tile en 0 para casi todos los casos; soporta Ctrl+Z."
+  },
+  {
+    name: "Batch Assign Mat & Get Mat ID", cat: "Surface", path: "Surface → Material Tools... → Batch Assign Mat / Get Mat ID", level: "Objeto / Polígono",
+    summary: "Consulta el ID de un material y asígnalo en lote por número.",
+    opts: "<b>Mat ID:</b> número del material (0 a 255, contando desde 0 en el Materials Editor).<br><b>Get Mat ID:</b> sin opciones, muestra una ventana con el ID.",
+    how: "1. Usa <b>Get Mat ID</b> haciendo clic en una pieza que ya tenga el material que quieres para ver su número.<br>2. Elige <b>Batch Assign Mat</b>, pon ese número en Mat ID y haz clic en los objetos o polígonos destino.",
+    uses: [
+      "Asignar rápido cromo, vidrio rojo o plástico negro a docenas de subpartes de luces sin abrir el editor cada vez.",
+      "Estandarizar materiales antes de exportar a KeyShot."
+    ],
+    tip: "Soporta Ctrl+Z. En modo Objeto cambia toda la pieza; en modo Polígono solo las caras seleccionadas."
+  },
+  {
+    name: "Select Identical", cat: "Select", path: "Select... → Identical...", level: "Objeto",
+    summary: "Selecciona todas las piezas de la escena con la misma geometría.",
+    opts: "<b>Size 0/1:</b> <code>0</code> = ignora escala/tamaño (solo compara vértices y polígonos), <code>1</code> = también compara dimensiones.<br><b>Tol %:</b> tolerancia de tamaño (ej. 5%).",
+    how: "1. En modo Objeto, selecciona o haz clic sobre una pieza (ej. el fondo de una luz).<br>2. Automáticamente seleccionará todas las copias iguales en toda la escena.",
+    uses: [
+      "Seleccionar todas las subpartes idénticas de luces copiadas, tuercas de rines o tornillos repartidos por el carro.",
+      "Agrupar o asignar material en bloque a piezas repetidas."
+    ],
+    tip: "Usa Size = 0 si algunas copias fueron escaladas. Para deseleccionar usa Select → None (Ctrl+Z no deshace selecciones de objeto en ZM2)."
+  },
+  {
+    name: "Pivot to Object", cat: "Modify", path: "Modify... → Pivot to Object", level: "Objeto",
+    summary: "Mueve el pivote general de la escena al pivote de la pieza elegida.",
+    opts: "Sin opciones.",
+    how: "1. Selecciona (o haz clic sobre) el objeto de referencia.<br>2. El pivote general de la escena se moverá al centro/pivote exacto de esa pieza.",
+    uses: [
+      "Alinear el pivote global a una llanta, puerta o luz para rotar o espejear otras piezas usando ese punto como eje.",
+      "Evitar mover el pivote general a ojo desde las vistas 2D."
+    ],
+    tip: "Si luego quieres volver el pivote general a 0,0,0, usa el reset nativo de ZModeler."
+  }
+];
+
+document.getElementById("countAll").textContent = plugins.length;
+const grid = document.getElementById("pluginGrid");
+const searchInput = document.getElementById("searchInput");
+const shownCount = document.getElementById("shownCount");
+const modal = new bootstrap.Modal(document.getElementById("pluginModal"));
+let activeCat = "all";
+
+function openModal(p) {
+  document.getElementById("mTitle").textContent = p.name;
+  document.getElementById("mPath").textContent = p.path;
+  document.getElementById("mLevel").textContent = "Nivel: " + p.level;
+  document.getElementById("mBody").innerHTML = `
+    <p class="text-light mb-3">${p.summary}</p>
+    <div class="sec-box sec-opts"><strong>Opciones y parámetros:</strong><br>${p.opts}</div>
+    <div class="sec-box sec-how"><strong>Cómo usarlo paso a paso:</strong><br>${p.how}</div>
+    <div class="sec-box sec-use">
+      <strong>Casos de uso prácticos:</strong>
+      <ul class="mb-0 ps-3 mt-1">${p.uses.map(u => `<li>${u}</li>`).join("")}</ul>
+    </div>
+    <div class="sec-box sec-tip mb-0"><strong>Consejo:</strong> ${p.tip}</div>
+  `;
+  modal.show();
+}
+
+function render() {
+  const q = searchInput.value.toLowerCase().trim();
+  grid.innerHTML = "";
+  const filtered = plugins.filter(p => {
+    const matchCat = activeCat === "all" || p.cat === activeCat;
+    const matchQ = !q || p.name.toLowerCase().includes(q) || p.path.toLowerCase().includes(q) ||
+                   p.summary.toLowerCase().includes(q) || p.opts.toLowerCase().includes(q) ||
+                   p.uses.some(u => u.toLowerCase().includes(q));
+    return matchCat && matchQ;
+  });
+
+  shownCount.textContent = `Mostrando ${filtered.length} de ${plugins.length} plugins`;
+
+  filtered.forEach(p => {
+    const badgeClass = p.cat === "Modify" ? "badge-modify" : p.cat === "Surface" ? "badge-surface" : p.cat === "Select" ? "badge-select" : "badge-create";
+    const col = document.createElement("div");
+    col.className = "col-12 col-md-6 col-lg-4";
+    col.innerHTML = `
+      <div class="card plugin-card h-100 p-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h2 class="h6 fw-bold text-white mb-0">${p.name}</h2>
+          <span class="badge ${badgeClass}">${p.cat}</span>
+        </div>
+        <div class="small mb-2"><code>${p.path}</code></div>
+        <p class="text-secondary small mb-2">${p.summary}</p>
+        <div class="mt-auto text-primary small fw-semibold">Clic para ver guía completa →</div>
+      </div>`;
+    col.querySelector(".plugin-card").addEventListener("click", () => openModal(p));
+    grid.appendChild(col);
+  });
+}
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeCat = btn.dataset.cat;
+    render();
+  });
+});
+
+searchInput.addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
